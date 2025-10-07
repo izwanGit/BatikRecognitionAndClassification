@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Batik Recognition & Classification</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: url('{{ url_for("static", filename="background.jpg") }}') center/cover no-repeat fixed;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+        }
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.4);
+            z-index: -1;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+        }
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4);
+            border-radius: 20px 20px 0 0;
+        }
+        .header {
+            margin-bottom: 30px;
+        }
+        h1 {
+            color: #2c3e50;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 1.2em;
+            margin-bottom: 20px;
+            font-weight: 300;
+        }
+        .batik-pattern {
+            width: 200px;
+            height: 120px;
+            background: linear-gradient(45deg, #8B4513, #A0522D);
+            border-radius: 15px;
+            margin: 20px auto;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        .batik-pattern::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image:
+                radial-gradient(circle at 20% 20%, rgba(255,255,255,0.3) 2px, transparent 2px),
+                radial-gradient(circle at 80% 80%, rgba(255,255,255,0.3) 2px, transparent 2px),
+                radial-gradient(circle at 40% 60%, rgba(255,255,255,0.2) 1px, transparent 1px);
+            background-size: 20px 20px, 25px 25px, 15px 15px;
+        }
+        .flags {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 20px 0;
+        }
+        .flag {
+            width: 80px;
+            height: 50px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+        .flag.malaysia {
+            background: linear-gradient(to bottom,
+                #cc0000 0%, #cc0000 7.7%,
+                #ffffff 7.7%, #ffffff 15.4%,
+                #cc0000 15.4%, #cc0000 23.1%,
+                #ffffff 23.1%, #ffffff 30.8%,
+                #cc0000 30.8%, #cc0000 38.5%,
+                #ffffff 38.5%, #ffffff 46.2%,
+                #cc0000 46.2%, #cc0000 53.8%,
+                #ffffff 53.8%, #ffffff 61.5%,
+                #cc0000 61.5%, #cc0000 69.2%,
+                #ffffff 69.2%, #ffffff 76.9%,
+                #cc0000 76.9%, #cc0000 84.6%,
+                #ffffff 84.6%, #ffffff 92.3%,
+                #cc0000 92.3%, #cc0000 100%);
+        }
+        .flag.malaysia::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 40%;
+            height: 50%;
+            background: #000080;
+        }
+        .flag.indonesia {
+            background: linear-gradient(to bottom, #ff0000 50%, #ffffff 50%);
+        }
+        .run-button {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+            margin: 20px 0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .run-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 25px rgba(0, 0, 0, 0.15);
+            background: linear-gradient(45deg, #5a6fd8, #6b42a0);
+        }
+        .run-button:active {
+            transform: translateY(0);
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.1);
+        }
+        .status {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(52, 152, 219, 0.1);
+            border-radius: 15px;
+            border-left: 4px solid #3498db;
+            font-size: 1.1em;
+            color: #2c3e50;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+        .status.loading {
+            background: rgba(241, 196, 15, 0.1);
+            border-left-color: #f1c40f;
+            color: #f39c12;
+        }
+        .status.success {
+            background: rgba(46, 204, 113, 0.1);
+            border-left-color: #2ecc71;
+            color: #27ae60;
+        }
+        .status.error {
+            background: rgba(231, 76, 60, 0.1);
+            border-left-color: #e74c3c;
+            color: #c0392b;
+        }
+        .loading-spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #f39c12;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .info-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(52, 73, 94, 0.05);
+            border-radius: 15px;
+            text-align: left;
+        }
+        .info-section h3 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 1.3em;
+        }
+        .info-section p {
+            color: #7f8c8d;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+                margin: 10px;
+            }
+            h1 {
+                font-size: 2em;
+            }
+            .flags {
+                gap: 20px;
+            }
+            .flag {
+                width: 60px;
+                height: 40px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Batik Recognition</h1>
+            <p class="subtitle">AI-Powered Classification System</p>
+        </div>
+        <div class="flags">
+            <div class="flag malaysia" title="Malaysia"></div>
+            <div class="flag indonesia" title="Indonesia"></div>
+        </div>
+        <button class="run-button" onclick="runScript()">
+            Start Classification
+        </button>
+        <div class="status" id="status">
+            Ready to classify batik patterns from Malaysia and Indonesia
+        </div>
+        <div class="info-section">
+            <h3>About This System</h3>
+            <p>This machine learning model analyzes batik patterns to distinguish between Malaysian and Indonesian traditional designs, helping preserve and categorize cultural heritage through advanced computer vision techniques.</p>
+        </div>
+    </div>
+    <script>
+        function runScript() {
+            const statusElement = document.getElementById("status");
+            const runButton = document.querySelector(".run-button");
+            // Update UI to show loading state
+            statusElement.className = "status loading";
+            statusElement.innerHTML = '<div class="loading-spinner"></div>Running classification model...';
+            runButton.disabled = true;
+            runButton.style.opacity = '0.7';
+            fetch('/run')
+                .then(response => response.text())
+                .then(data => {
+                    statusElement.className = "status success";
+                    statusElement.innerHTML = data;
+                    runButton.disabled = false;
+                    runButton.style.opacity = '1';
+                })
+                .catch(error => {
+                    statusElement.className = "status error";
+                    statusElement.innerHTML = "⚠️ Error: Unable to run classification script. Please check your connection and try again.";
+                    runButton.disabled = false;
+                    runButton.style.opacity = '1';
+                });
+        }
+    </script>
+</body>
+</html>
